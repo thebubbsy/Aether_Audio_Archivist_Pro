@@ -12,7 +12,16 @@ prs*.json
 mission_history.json
 *.pdf
 session_state.json
+session_checkpoint.json
+settings.json
 failure_log.json
 *.spec
 ffmpeg_bundle/
 ffmpeg_extract/
+.venv/
+.pytest_cache/
+gui/**/bin/
+gui/**/obj/
+gui/AetherArchivist.Wpf/Embedded/*.exe
+gui/AetherArchivist.Wpf/Embedded/*.sha256
+*.user

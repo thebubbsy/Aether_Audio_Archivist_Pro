@@ -1,113 +1,73 @@
-import os
-import sys
-import json
-import pytest
-from unittest.mock import MagicMock, mock_open, patch
 from pathlib import Path
 
-# Import the module under test
-import Aether_Audio_Archivist_Pro
+from aether.core.history import (
+    build_mission_report,
+    compute_mission_metrics,
+    delete_mission_entry,
+    load_mission_history,
+    save_mission_report,
+    write_failure_log,
+)
 
-class TestMissionReport:
-    @pytest.fixture
-    def archivist(self):
-        """Create an Archivist instance with mock data."""
-        with patch("pathlib.Path.mkdir"):
-            # Now Screen is a real class (MockScreen), so we don't need to patch init
-            # unless Aether_Audio_Archivist_Pro.Archivist calls something specific we want to avoid.
-            # The base MockScreen.__init__ does nothing.
 
-            archivist = Aether_Audio_Archivist_Pro.Archivist(
-                url="https://open.spotify.com/playlist/test",
-                library="Test_Library",
-                threads=4,
-                engine="cpu"
-            )
+def test_compute_mission_metrics_happy_and_zero_complete():
+    tracks = [
+        {"artist": "A1", "title": "T1"},
+        {"artist": "A2", "title": "T2"},
+        {"artist": "A3", "title": "T3"},
+    ]
+    m = compute_mission_metrics(
+        stats={"total": 3, "complete": 2, "no_match": 1, "failed": 0},
+        track_times={0: 10.0, 1: 20.0},
+        track_sizes={0: 1000, 1: 5000},
+        harvest_dur=5.0,
+        ingest_dur=30.0,
+        tracks=tracks,
+    )
+    assert m["success_rate"] == 66.7
+    assert m["avg_time_per_song"] == 15.0
+    assert m["largest_size_bytes"] == 5000
+    assert m["largest_track"] == "A2 - T2"
+    assert m["fastest_track"] == "A1 - T1"
 
-            # Setup sample data
-            archivist.stats = {"total": 5, "complete": 3, "no_match": 1, "failed": 1}
-            archivist.track_times = {0: 120.5, 1: 180.2, 2: 150.0}
-            archivist.track_sizes = {0: 5000000, 1: 7000000, 2: 6000000}
-            archivist.tracks = [
-                {"title": "Track 1", "artist": "Artist 1", "status": "COMPLETE", "duration": "2:00"},
-                {"title": "Track 2", "artist": "Artist 2", "status": "COMPLETE", "duration": "3:00"},
-                {"title": "Track 3", "artist": "Artist 3", "status": "COMPLETE", "duration": "2:30"},
-                {"title": "Track 4", "artist": "Artist 4", "status": "NO MATCH", "duration": "4:00"},
-                {"title": "Track 5", "artist": "Artist 5", "status": "FAILED", "duration": "3:30"},
-            ]
+    zero = compute_mission_metrics(
+        stats={"total": 2, "complete": 0, "no_match": 2, "failed": 0},
+        harvest_dur=2.0,
+        ingest_dur=10.0,
+        tracks=[],
+    )
+    assert zero["avg_time_per_song"] == 10.0
+    assert zero["largest_size_bytes"] == 0
 
-            # Mock query_one since we aren't running the full app
-            archivist.query_one = MagicMock()
 
-            return archivist
+def test_mission_history_save_sort_and_delete(tmp_path: Path):
+    r1 = build_mission_report(
+        url="https://open.spotify.com/playlist/111",
+        library="Lib1",
+        engine="cpu",
+        stats={"total": 2, "complete": 2, "no_match": 0, "failed": 0},
+        track_times={0: 1.0, 1: 2.0},
+        track_sizes={0: 100, 1: 400},
+        harvest_dur=1.0,
+        ingest_dur=3.0,
+        tracks=[{"artist": "A", "title": "One"}, {"artist": "B", "title": "Two"}],
+    )
+    r1["timestamp"] = "2026-01-01T10:00:00"
+    r2 = dict(r1)
+    r2["library"] = "Lib2"
+    r2["timestamp"] = "2026-01-02T10:00:00"
 
-    def test_save_mission_report_happy_path(self, archivist):
-        """Test saving a report when everything works normally."""
-        total_time = 600.0
-        mock_file = mock_open()
+    save_mission_report(r1, base_dir=tmp_path)
+    save_mission_report(r2, base_dir=tmp_path)
 
-        # Mock file operations and hashlib
-        with patch("builtins.open", mock_file),              patch("pathlib.Path.exists", return_value=False),              patch("json.dump") as mock_json_dump,              patch("hashlib.md5") as mock_md5:
+    loaded = load_mission_history(base_dir=tmp_path)
+    assert [e["library"] for e in loaded] == ["Lib2", "Lib1"]
 
-            # Setup md5 mock
-            mock_md5_obj = MagicMock()
-            mock_md5_obj.hexdigest.return_value = "abcdef12"
-            mock_md5.return_value = mock_md5_obj
+    assert delete_mission_entry("2026-01-02T10:00:00", base_dir=tmp_path) is True
+    assert delete_mission_entry("missing", base_dir=tmp_path) is False
+    assert len(load_mission_history(base_dir=tmp_path)) == 1
 
-            # Mock log_kernel to avoid errors
-            archivist.log_kernel = MagicMock()
 
-            # Call the method
-            archivist.save_mission_report(total_time)
-
-            # Verify file was opened
-            assert mock_file.call_count == 1
-
-            # Verify json structure
-            assert mock_json_dump.call_count == 1
-            args, _ = mock_json_dump.call_args
-            data = args[0]
-
-            # Check key fields
-            assert data[0]["playlist_id"] == "abcdef12"
-            assert data[0]["total_time"] == 600.0
-            assert data[0]["avg_time_per_song"] == 200.0  # 600 / 3 completed
-            assert data[0]["stats"] == archivist.stats
-            assert data[0]["largest_song"] == "Track 2"  # 7MB is largest
-            assert len(data[0]["tracks"]) == 5
-
-    def test_save_mission_report_division_by_zero(self, archivist):
-        """Test that stats['complete'] = 0 doesn't cause ZeroDivisionError."""
-        archivist.stats["complete"] = 0
-        total_time = 100.0
-
-        with patch("builtins.open", mock_open()),              patch("pathlib.Path.exists", return_value=False),              patch("json.dump") as mock_json_dump:
-
-            archivist.log_kernel = MagicMock()
-
-            archivist.save_mission_report(total_time)
-
-            args, _ = mock_json_dump.call_args
-            data = args[0]
-            # Should divide by 1 instead of 0
-            assert data[0]["avg_time_per_song"] == 100.0
-
-    def test_save_mission_report_appends_history(self, archivist):
-        """Test that new report is appended to existing history."""
-        existing_data = [{"id": "old_report"}]
-        total_time = 300.0
-
-        mock_file = mock_open(read_data=json.dumps(existing_data))
-
-        with patch("builtins.open", mock_file),              patch("pathlib.Path.exists", return_value=True),              patch("json.load", return_value=existing_data),              patch("json.dump") as mock_json_dump:
-
-            archivist.log_kernel = MagicMock()
-
-            archivist.save_mission_report(total_time)
-
-            # Verify json dump called with list containing both old and new
-            args, _ = mock_json_dump.call_args
-            data = args[0]
-            assert len(data) == 2
-            assert data[0] == existing_data[0]
-            assert data[1]["library"] == "Test_Library"
+def test_write_failure_log(tmp_path: Path):
+    p = write_failure_log({"phase": "download", "error": "boom"}, base_dir=tmp_path)
+    assert p.exists()

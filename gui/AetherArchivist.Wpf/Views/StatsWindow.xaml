@@ -1,0 +1,44 @@
+<Window x:Class="AetherArchivist.Wpf.Views.StatsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mission Report — Complete"
+        Width="580" Height="560"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip">
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <TextBlock Text="INGESTION MISSION REPORT: COMPLETE"
+                 FontSize="16" FontWeight="Bold"
+                 Foreground="{DynamicResource AccentBrush}"
+                 HorizontalAlignment="Center" />
+      <Grid Height="18" Margin="0,12,0,4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition x:Name="CompleteCol" Width="*" />
+          <ColumnDefinition x:Name="NoMatchCol" Width="0" />
+          <ColumnDefinition x:Name="FailedCol" Width="0" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Background="{DynamicResource SuccessBrush}" />
+        <Border Grid.Column="1" Background="{DynamicResource WarningBrush}" />
+        <Border Grid.Column="2" Background="{DynamicResource ErrorBrush}" />
+      </Grid>
+      <TextBlock x:Name="OutcomeSummary" HorizontalAlignment="Center" FontWeight="SemiBold" Margin="0,4,0,0" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="Open Folder" Click="OpenFolder_Click" Margin="0,0,8,0" />
+      <Button Content="Close" IsDefault="True" IsCancel="True" Style="{StaticResource AccentButtonStyle}" Width="100" />
+    </StackPanel>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <GroupBox Header="Temporal Analysis">
+          <TextBlock x:Name="TemporalText" FontFamily="Consolas" FontSize="12.5" LineHeight="20" />
+        </GroupBox>
+        <GroupBox Header="Storage Analysis">
+          <TextBlock x:Name="StorageText" FontFamily="Consolas" FontSize="12.5" LineHeight="20" />
+        </GroupBox>
+        <TextBlock Text="Full report saved to mission_history.json" Foreground="{DynamicResource DimBrush}" FontSize="11" HorizontalAlignment="Center" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

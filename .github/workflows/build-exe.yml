@@ -1,10 +1,14 @@
 # ============================================================================
-# AETHER AUDIO ARCHIVIST PRO — Windows EXE Build Pipeline
+# AETHER AUDIO ARCHIVIST PRO v2 — Single-EXE Windows Build Pipeline
 # Architect: Matthew Bubb
 # ============================================================================
-# Compiles the Python TUI into a standalone Windows executable with all
-# dependencies bundled (Playwright Chromium, FFmpeg, yt-dlp, etc).
-# Users download a single zip, extract, and double-click AetherArchivist.exe.
+# 1. Runs Python (pytest) and .NET (xUnit) test suites.
+# 2. Compiles AetherEngine.exe (--onefile) via PyInstaller (bundles Python,
+#    Textual TUI, Playwright driver, yt-dlp, mutagen, Pillow).
+# 3. Embeds AetherEngine.exe + SHA-256 into the self-contained single-file
+#    .NET 8 WPF executable: AetherArchivist.exe (NO .zip, NO .bat).
+# 4. Publishes AetherArchivist.exe directly as artifact & GitHub Release asset.
+#    First-run FFmpeg & Chromium are downloaded automatically into LocalAppData.
 # ============================================================================
 
 name: Build Windows EXE
@@ -13,6 +17,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,168 +27,127 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    env:
-      PLAYWRIGHT_BROWSERS_PATH: 0   # Install browsers into the package itself
 
     steps:
-      # ── Checkout ──────────────────────────────────────────────
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # ── Python Setup ──────────────────────────────────────────
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           cache: pip
 
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
       - name: Install Python Dependencies
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest pytest-asyncio
 
-      # ── Playwright Chromium ───────────────────────────────────
-      - name: Install Playwright Chromium
-        run: python -m playwright install chromium
+      - name: Run Python Test Suite
+        run: pytest -v
 
-      # ── FFmpeg (static Windows build) ─────────────────────────
-      - name: Download FFmpeg
+      - name: Run .NET Core Unit Tests
+        run: dotnet test gui/AetherArchivist.Core.Tests/AetherArchivist.Core.Tests.csproj -c Release
+
+      - name: Build AetherEngine.exe with PyInstaller
         shell: pwsh
         run: |
-          $ffmpegUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
-          Invoke-WebRequest -Uri $ffmpegUrl -OutFile ffmpeg.zip
-          Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_extract -Force
-          # Locate the bin directory (nested inside a versioned folder)
-          $binDir = Get-ChildItem -Path ffmpeg_extract -Recurse -Directory -Filter "bin" | Select-Object -First 1
-          New-Item -ItemType Directory -Path "ffmpeg_bundle" -Force | Out-Null
-          Copy-Item "$($binDir.FullName)\ffmpeg.exe"  "ffmpeg_bundle\ffmpeg.exe"
-          Copy-Item "$($binDir.FullName)\ffprobe.exe" "ffmpeg_bundle\ffprobe.exe"
-          Write-Host "FFmpeg binaries staged in ffmpeg_bundle/"
-
-      # ── Resolve Playwright Browser Path ───────────────────────
-      - name: Locate Playwright Chromium
-        id: pw-path
-        shell: pwsh
-        run: |
-          $pkgDir = python -c "import playwright; import os; print(os.path.dirname(playwright.__file__))"
-          $driverDir = Join-Path $pkgDir "driver" "package" ".local-browsers"
-          if (-not (Test-Path $driverDir)) {
-            # Fallback: check the package-level path
-            $driverDir = Join-Path $pkgDir "driver" "package" ".local-browsers"
-          }
-          # Find the actual chromium directory
-          $chromiumDir = Get-ChildItem -Path $driverDir -Recurse -Directory -Filter "chromium-*" | Select-Object -First 1
-          if ($null -eq $chromiumDir) {
-            $chromiumDir = Get-ChildItem -Path $driverDir -Directory | Select-Object -First 1
-          }
-          Write-Host "Playwright browser dir: $($chromiumDir.FullName)"
-          echo "BROWSER_DIR=$($chromiumDir.FullName)" >> $env:GITHUB_OUTPUT
-
-      # ── PyInstaller Build ─────────────────────────────────────
-      - name: Build EXE with PyInstaller
-        shell: pwsh
-        run: |
-          $browserDir = "${{ steps.pw-path.outputs.BROWSER_DIR }}"
-
           pyinstaller `
             --noconfirm `
-            --name "AetherArchivist" `
+            --clean `
+            --onefile `
             --console `
-            --add-data "ffmpeg_bundle;ffmpeg_bundle" `
-            --add-data "${browserDir};playwright_browser" `
-            --hidden-import "textual" `
-            --hidden-import "textual.app" `
-            --hidden-import "textual.widgets" `
-            --hidden-import "textual.containers" `
-            --hidden-import "textual.binding" `
-            --hidden-import "textual.reactive" `
-            --hidden-import "textual.screen" `
-            --hidden-import "textual.message" `
-            --hidden-import "textual.widget" `
-            --hidden-import "textual.strip" `
-            --hidden-import "textual.css" `
-            --hidden-import "textual.css.query" `
-            --hidden-import "textual._xterm_parser" `
-            --hidden-import "textual._animator" `
-            --hidden-import "rich" `
-            --hidden-import "rich.text" `
-            --hidden-import "rich.segment" `
-            --hidden-import "rich.style" `
-            --hidden-import "rich.console" `
-            --hidden-import "rich.markup" `
-            --hidden-import "rich.traceback" `
-            --hidden-import "yt_dlp" `
-            --hidden-import "mutagen" `
-            --hidden-import "mutagen.id3" `
-            --hidden-import "mutagen.id3._frames" `
-            --hidden-import "PIL" `
-            --hidden-import "PIL.Image" `
-            --hidden-import "playwright" `
-            --hidden-import "playwright.async_api" `
+            --name "AetherEngine" `
+            --collect-all "playwright" `
             --collect-all "textual" `
             --collect-all "rich" `
             --collect-all "yt_dlp" `
             --collect-all "mutagen" `
+            --collect-all "PIL" `
+            --collect-submodules "aether" `
             "Aether_Audio_Archivist_Pro.py"
 
-          Write-Host "Build complete. Contents of dist/AetherArchivist/:"
-          Get-ChildItem "dist\AetherArchivist" | Format-Table Name, Length
+          if (-not (Test-Path "dist\AetherEngine.exe")) {
+            throw "PyInstaller failed to produce dist\AetherEngine.exe"
+          }
 
-      # ── Create Launcher Script ────────────────────────────────
-      - name: Create Launcher Script
+          Write-Host "Smoke testing AetherEngine.exe..."
+          .\dist\AetherEngine.exe --version
+          .\dist\AetherEngine.exe --help | Out-Null
+          $rpcOut = '{"id":"1","cmd":"shutdown"}' | .\dist\AetherEngine.exe --rpc
+          if ($LASTEXITCODE -ne 0 -or ($rpcOut -notmatch '"bye":\s*true')) {
+            throw "AetherEngine.exe --rpc smoke test failed: $rpcOut"
+          }
+
+          New-Item -ItemType Directory -Path "gui\AetherArchivist.Wpf\Embedded" -Force | Out-Null
+          Copy-Item "dist\AetherEngine.exe" "gui\AetherArchivist.Wpf\Embedded\AetherEngine.exe" -Force
+          $hash = (Get-FileHash "gui\AetherArchivist.Wpf\Embedded\AetherEngine.exe" -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path "gui\AetherArchivist.Wpf\Embedded\engine.sha256" -Value $hash -NoNewline
+          Write-Host "Staged embedded engine SHA-256: $hash"
+
+      - name: Publish Single-File WPF AetherArchivist.exe
         shell: pwsh
         run: |
-          # Write a small wrapper that sets PATH for ffmpeg and PLAYWRIGHT env
-          $launcher = @'
-          @echo off
-          title Aether Audio Archivist Pro - Matthew Bubb
-          set "SCRIPT_DIR=%~dp0"
-          set "PATH=%SCRIPT_DIR%ffmpeg_bundle;%PATH%"
-          set "PLAYWRIGHT_BROWSERS_PATH=%SCRIPT_DIR%playwright_browser"
-          start "" "%SCRIPT_DIR%AetherArchivist.exe"
-          '@
-          Set-Content -Path "dist\AetherArchivist\Launch_Aether.bat" -Value $launcher
-          Write-Host "Launcher script created."
+          dotnet publish gui/AetherArchivist.Wpf/AetherArchivist.Wpf.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o dist\release
 
-      # ── Zip the Build ─────────────────────────────────────────
-      - name: Package Release Zip
-        shell: pwsh
-        run: |
-          Compress-Archive -Path "dist\AetherArchivist\*" -DestinationPath "AetherArchivist-Windows-x64.zip" -Force
-          $size = (Get-Item "AetherArchivist-Windows-x64.zip").Length / 1MB
-          Write-Host "Release zip: $([math]::Round($size, 1)) MB"
+          $exe = Get-Item "dist\release\AetherArchivist.exe"
+          $sizeMb = [math]::Round($exe.Length / 1MB, 1)
+          Write-Host "Built standalone EXE: $($exe.FullName) ($sizeMb MB)"
 
-      # ── Upload as Artifact ────────────────────────────────────
-      - name: Upload Build Artifact
+      - name: Upload Single-EXE Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AetherArchivist-Windows-x64
-          path: AetherArchivist-Windows-x64.zip
+          name: AetherArchivist-Windows-x64-exe
+          path: dist/release/AetherArchivist.exe
           retention-days: 30
 
-      # ── Auto-Tag & Create GitHub Release ────────────────────────
       - name: Generate Release Tag
+        if: github.event_name != 'pull_request'
         id: tag
         shell: pwsh
         run: |
-          $date = Get-Date -Format "yyyy.MM.dd"
-          $sha = "${{ github.sha }}".Substring(0, 7)
-          $tag = "v${date}-${sha}"
+          if ("${{ github.ref }}".StartsWith("refs/tags/")) {
+            $tag = "${{ github.ref_name }}"
+          } else {
+            $date = Get-Date -Format "yyyy.MM.dd"
+            $sha = "${{ github.sha }}".Substring(0, 7)
+            $tag = "v${date}-${sha}"
+          }
           echo "TAG=$tag" >> $env:GITHUB_OUTPUT
           Write-Host "Release tag: $tag"
 
-      - name: Create Release
+      - name: Create GitHub Release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.TAG }}
           name: "Aether Audio Archivist Pro ${{ steps.tag.outputs.TAG }}"
           body: |
-            ## Aether Audio Archivist Pro — Standalone Windows Build
+            ## Aether Audio Archivist Pro v2 — Standalone Single-File Windows EXE
 
             **Architected by Matthew Bubb**
 
-            Download `AetherArchivist-Windows-x64.zip`, extract anywhere, and run `Launch_Aether.bat`.
-            No Python, Node, or FFmpeg installation required.
+            Download **`AetherArchivist.exe`** and double-click to launch — **no `.zip`, no `.bat`, no Python installation required**.
+
+            - **Default (double-click / `--gui`):** Launches the native WPF desktop GUI.
+            - **Terminal UI (`--tui`):** Run `AetherArchivist.exe --tui` (or click **Launch TUI** / press `Ctrl+T` in the GUI).
+            - On first launch, FFmpeg and Playwright Chromium are automatically cached in `%LocalAppData%\AetherArchivist` and `%LocalAppData%\ms-playwright`.
 
             Build from commit `${{ github.sha }}`.
-          files: AetherArchivist-Windows-x64.zip
+          files: dist/release/AetherArchivist.exe
           draft: false
           prerelease: false

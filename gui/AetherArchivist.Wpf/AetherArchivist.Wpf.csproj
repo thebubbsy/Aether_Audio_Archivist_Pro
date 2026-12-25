@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AetherArchivist</AssemblyName>
+    <RootNamespace>AetherArchivist.Wpf</RootNamespace>
+    <Version>2.0.0</Version>
+    <Authors>Matthew Bubb</Authors>
+    <Product>Aether Audio Archivist Pro</Product>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AetherArchivist.Core\AetherArchivist.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('Embedded\AetherEngine.exe')">
+    <EmbeddedResource Include="Embedded\AetherEngine.exe">
+      <LogicalName>AetherArchivist.Embedded.AetherEngine.exe</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('Embedded\engine.sha256')">
+    <EmbeddedResource Include="Embedded\engine.sha256">
+      <LogicalName>AetherArchivist.Embedded.engine.sha256</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

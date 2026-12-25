@@ -1,0 +1,45 @@
+<Window x:Class="AetherArchivist.Wpf.Views.ResolveMatchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ambiguous Track Match — Choose Result"
+        Width="740" Height="470"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip">
+  <DockPanel Margin="14">
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <TextBlock Text="SEARCH RESULT AMBIGUITY DETECTED"
+                 FontSize="15" FontWeight="Bold"
+                 Foreground="{DynamicResource WarningBrush}" />
+      <TextBlock x:Name="TrackHeader" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,2" />
+      <TextBlock Text="Select the matching YouTube result, paste a custom URL, or skip this track."
+                 Foreground="{DynamicResource DimBrush}" FontSize="12" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+      <Label Content="Or paste a custom YouTube URL:" />
+      <Grid Margin="0,0,0,10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBox x:Name="CustomUrlBox" />
+        <Button Grid.Column="1" Content="Use Custom URL" Click="UseCustomUrl_Click" Margin="8,0,0,0" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Skip (Mark as No Match)" Click="Skip_Click" Style="{StaticResource DangerButtonStyle}" Margin="0,0,8,0" />
+        <Button Content="Use Selected" Click="UseSelected_Click" Style="{StaticResource AccentButtonStyle}" IsDefault="True" />
+      </StackPanel>
+    </StackPanel>
+
+    <DataGrid x:Name="CandidatesGrid" MouseDoubleClick="CandidatesGrid_MouseDoubleClick">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="#" Binding="{Binding Choice}" IsReadOnly="True" Width="35" />
+        <DataGridTextColumn Header="TITLE" Binding="{Binding Title}" IsReadOnly="True" Width="2*" />
+        <DataGridTextColumn Header="CHANNEL" Binding="{Binding ChannelDisplay}" IsReadOnly="True" Width="1.1*" />
+        <DataGridTextColumn Header="DUR" Binding="{Binding DurationDisplay}" IsReadOnly="True" Width="60" />
+        <DataGridTextColumn Header="VIEWS" Binding="{Binding ViewsDisplay}" IsReadOnly="True" Width="70" />
+        <DataGridTextColumn Header="SCORE" Binding="{Binding ScoreDisplay}" IsReadOnly="True" Width="60" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</Window>

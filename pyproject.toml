@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aether-audio-archivist-pro"
+version = "2.0.0"
+description = "Spotify-to-Library audio archivist with native WPF GUI and Textual TUI"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Matthew Bubb" }]
+dependencies = [
+    "textual==1.0.0",
+    "rich>=13.0",
+    "yt-dlp>=2024.0",
+    "mutagen>=1.47",
+    "Pillow>=10.0",
+    "playwright>=1.40",
+]
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.0"]
+test = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+aether-archivist = "aether.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["aether*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
