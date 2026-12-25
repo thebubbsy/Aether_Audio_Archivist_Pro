@@ -46,27 +46,52 @@ STATUS_MAP: dict[str, tuple[str, str]] = {
     "CANCELLED": ("[ CANC ]", "magenta"),
 }
 
+DEFAULT_THEME = "win2k"
+
 THEMES: dict[str, dict[str, str]] = {
+    "win2k": {
+        "bg": "#d4d0c8",
+        "surface": "#ece9d8",
+        "accent": "#0a246a",
+        "text": "#000000",
+        "dim": "#3b3b3b",
+        "input_bg": "#ffffff",
+        "accent_text": "#ffffff",
+        "log_bg": "#ffffff",
+        "log_text": "#111111",
+    },
     "matrix": {
-        "bg": "#050505",
-        "surface": "#0a0a0a",
-        "accent": "#00ff00",
-        "text": "#00ff00",
-        "dim": "#004400",
+        "bg": "#070b07",
+        "surface": "#0f170f",
+        "accent": "#00e676",
+        "text": "#e6ffe6",
+        "dim": "#8fb894",
+        "input_bg": "#0a100a",
+        "accent_text": "#051408",
+        "log_bg": "#040804",
+        "log_text": "#00e676",
     },
     "cyberpunk": {
-        "bg": "#0d0221",
-        "surface": "#0f084b",
+        "bg": "#0d0620",
+        "surface": "#180d3a",
         "accent": "#00f5d4",
-        "text": "#fee440",
-        "dim": "#9b5de5",
+        "text": "#f4f0ff",
+        "dim": "#b8a9e0",
+        "input_bg": "#12092e",
+        "accent_text": "#090418",
+        "log_bg": "#080316",
+        "log_text": "#00f5d4",
     },
     "molten": {
-        "bg": "#1a0f0f",
-        "surface": "#2d1616",
-        "accent": "#ff4d4d",
-        "text": "#ffcc00",
-        "dim": "#800000",
+        "bg": "#160c0c",
+        "surface": "#261414",
+        "accent": "#ff5c5c",
+        "text": "#fff2e6",
+        "dim": "#cfa3a3",
+        "input_bg": "#1c0f0f",
+        "accent_text": "#1a0606",
+        "log_bg": "#0f0707",
+        "log_text": "#ffab70",
     },
 }
 
@@ -79,7 +104,7 @@ ENGINES: tuple[str, ...] = ("cpu", "gpu")
 class AppSettings:
     """Persistent user preferences stored in settings.json."""
 
-    visual_theme: str = "matrix"
+    visual_theme: str = DEFAULT_THEME
     library: str = "Aether_Archive"
     threads: int = 16
     engine: str = "cpu"
@@ -92,7 +117,7 @@ class AppSettings:
     def validate(self) -> "AppSettings":
         """Clamp and normalize setting values to valid options."""
         if self.visual_theme not in THEMES:
-            self.visual_theme = "matrix"
+            self.visual_theme = DEFAULT_THEME
         self.library = str(self.library or "Aether_Archive").strip() or "Aether_Archive"
         try:
             self.threads = max(1, min(64, int(self.threads)))

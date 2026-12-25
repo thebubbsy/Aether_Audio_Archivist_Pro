@@ -102,14 +102,16 @@ public class RpcProtocolTests
 public class ThemeAndStatsTests
 {
     [Theory]
-    [InlineData("matrix", "#00FF66")]
+    [InlineData("win2k", "#0A246A")]
+    [InlineData("matrix", "#00E676")]
     [InlineData("cyberpunk", "#00F5D4")]
-    [InlineData("molten", "#FF4D4D")]
-    [InlineData("unknown", "#00FF66")]
+    [InlineData("molten", "#FF5C5C")]
+    [InlineData("unknown", "#0A246A")]
     public void ResolvesThemePalette(string name, string expectedAccent)
     {
         var palette = ThemePalette.Get(name);
         Assert.Equal(expectedAccent, palette.Accent);
+        Assert.Equal("win2k", ThemePalette.Names[0]);
     }
 
     [Fact]

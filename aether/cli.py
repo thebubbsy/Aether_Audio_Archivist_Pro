@@ -24,7 +24,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--library", default=None, help="Library/collection name")
     parser.add_argument("--threads", type=int, default=None, help="Download worker threads (1-64)")
     parser.add_argument("--engine", choices=["cpu", "gpu"], default=None, help="Processing engine")
-    parser.add_argument("--theme", choices=["matrix", "cyberpunk", "molten"], default=None, help="Visual theme")
+    parser.add_argument("--theme", choices=["win2k", "matrix", "cyberpunk", "molten"], default=None, help="Visual theme")
     parser.add_argument("--format", dest="audio_format", choices=["mp3", "m4a", "flac"], default=None, help="Output audio format")
     parser.add_argument("--quality", dest="audio_quality", choices=["320", "0", "192"], default=None, help="MP3 quality (320, 0=V0, 192)")
     parser.add_argument("--output-dir", default=None, help="Custom root directory for audio libraries")

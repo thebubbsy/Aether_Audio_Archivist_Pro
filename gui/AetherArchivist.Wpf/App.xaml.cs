@@ -53,7 +53,7 @@ public partial class App : Application
             return;
         }
 
-        ApplyTheme(options.Theme ?? "matrix");
+        ApplyTheme(options.Theme ?? ThemePalette.DefaultName);
 
         var host = new EngineHost();
         var vm = new MainViewModel(host, options);
@@ -68,16 +68,35 @@ public partial class App : Application
         var resources = Current.Resources;
         SetBrush(resources, "BgBrush", palette.Bg);
         SetBrush(resources, "SurfaceBrush", palette.Surface);
+        SetBrush(resources, "InputBgBrush", palette.InputBg);
+        SetBrush(resources, "InputAltBgBrush", palette.InputAltBg);
         SetBrush(resources, "BorderBrushTheme", palette.Border);
         SetBrush(resources, "AccentBrush", palette.Accent);
+        SetBrush(resources, "AccentTextBrush", palette.AccentText);
+        SetBrush(resources, "ControlBgBrush", palette.ControlBg);
+        SetBrush(resources, "ControlHoverBrush", palette.ControlHoverBg);
+        SetBrush(resources, "ControlPressedBrush", palette.ControlPressedBg);
         SetBrush(resources, "TextBrush", palette.Text);
         SetBrush(resources, "DimBrush", palette.Dim);
+        SetBrush(resources, "SelectionBgBrush", palette.SelectionBg);
+        SetBrush(resources, "SelectionTextBrush", palette.SelectionText);
+        SetBrush(resources, "LogBgBrush", palette.LogBg);
+        SetBrush(resources, "LogTextBrush", palette.LogText);
+        SetBrush(resources, "DangerBgBrush", palette.DangerBg);
+        SetBrush(resources, "DangerBorderBrush", palette.DangerBorder);
+        SetBrush(resources, "DangerTextBrush", palette.DangerText);
         SetBrush(resources, "SuccessBrush", palette.Success);
         SetBrush(resources, "WarningBrush", palette.Warning);
         SetBrush(resources, "ErrorBrush", palette.Error);
+
+        // Keep WPF system selection highlights synchronized with active theme
+        SetBrush(resources, SystemColors.HighlightBrushKey, palette.SelectionBg);
+        SetBrush(resources, SystemColors.HighlightTextBrushKey, palette.SelectionText);
+        SetBrush(resources, SystemColors.InactiveSelectionHighlightBrushKey, palette.SelectionBg);
+        SetBrush(resources, SystemColors.InactiveSelectionHighlightTextBrushKey, palette.SelectionText);
     }
 
-    private static void SetBrush(ResourceDictionary resources, string key, string hex)
+    private static void SetBrush(ResourceDictionary resources, object key, string hex)
     {
         var color = (Color)ColorConverter.ConvertFromString(hex);
         var brush = new SolidColorBrush(color);

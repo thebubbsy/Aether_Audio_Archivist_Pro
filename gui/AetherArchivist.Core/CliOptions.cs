@@ -70,7 +70,7 @@ public sealed class CliOptions
                     break;
                 case "--theme":
                     var t = ReadValue(list, ref i)?.ToLowerInvariant();
-                    if (t is "matrix" or "cyberpunk" or "molten") theme = t;
+                    if (t is "win2k" or "matrix" or "cyberpunk" or "molten") theme = t;
                     break;
                 case "--format":
                     var f = ReadValue(list, ref i)?.ToLowerInvariant();
@@ -140,7 +140,7 @@ public sealed class CliOptions
           --library <name>          Target library folder name
           --threads <1-64>          Concurrent download workers
           --engine <cpu|gpu>        Processing engine
-          --theme <name>            Visual theme: matrix | cyberpunk | molten
+          --theme <name>            Visual theme: win2k | matrix | cyberpunk | molten
           --format <fmt>            Audio format: mp3 | m4a | flac
           --quality <q>             MP3 quality: 320 | 0 (V0) | 192
           --output-dir <path>       Custom output root directory

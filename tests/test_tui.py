@@ -13,7 +13,9 @@ from Aether_Audio_Archivist_Pro import (
 def test_css_variables_and_theme_switching(tmp_path: Path):
     app = AetherApp(settings_dir=tmp_path)
     v = app.get_css_variables()
-    assert v["accent"] == "#00ff00"
+    assert app.visual_theme == "win2k"
+    assert v["accent"] == "#0a246a"
+    assert v["input_bg"] == "#ffffff"
     assert "$accent" in AetherApp.DEFAULT_CSS
     assert "$bg" in AetherApp.DEFAULT_CSS
     assert "$surface" in AetherApp.DEFAULT_CSS
@@ -27,6 +29,9 @@ def test_css_variables_and_theme_switching(tmp_path: Path):
 
     app2 = AetherApp(settings_dir=tmp_path)
     assert app2.visual_theme == "cyberpunk"
+
+    app2.visual_theme = "matrix"
+    assert app2.get_css_variables()["accent"] == "#00e676"
 
 
 def test_badge_ratio_and_sparkline():

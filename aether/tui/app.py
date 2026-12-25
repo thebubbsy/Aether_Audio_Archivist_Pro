@@ -209,6 +209,7 @@ class Launchpad(Screen):
                     Label("VISUAL THEME:"),
                     Select(
                         [
+                            ("WINDOWS 2000 (CLASSIC)", "win2k"),
                             ("MATRIX (GREEN)", "matrix"),
                             ("CYBERPUNK (NEON)", "cyberpunk"),
                             ("MOLTEN (RED)", "molten"),
@@ -1271,7 +1272,7 @@ class AetherApp(App):
     SUB_TITLE = "SOLO ARCHITECT: MATTHEW BUBB"
 
     THEMES = THEMES
-    visual_theme = reactive("matrix")
+    visual_theme = reactive("win2k")
 
     DEFAULT_CSS = """
     Screen {
@@ -1312,8 +1313,8 @@ class AetherApp(App):
     }
 
     Input {
-        background: $bg;
-        color: #ffffff;
+        background: $input_bg;
+        color: $text;
         border: solid $accent;
         margin-bottom: 0;
         height: 3;
@@ -1348,8 +1349,8 @@ class AetherApp(App):
 
     #init-btn {
         width: 1fr;
-        background: $dim;
-        color: #ffffff;
+        background: $accent;
+        color: $accent_text;
         border: solid $accent;
         text-style: bold;
     }
@@ -1412,7 +1413,7 @@ class AetherApp(App):
         height: 3;
         min-height: 3;
         background: $accent;
-        color: $bg;
+        color: $accent_text;
         border: none;
         text-style: bold;
     }
@@ -1435,8 +1436,8 @@ class AetherApp(App):
     #hacker-log {
         height: 30%;
         border-top: solid $accent;
-        background: #000000;
-        color: $accent;
+        background: $log_bg;
+        color: $log_text;
         padding-left: 1;
     }
 
@@ -1472,14 +1473,14 @@ class AetherApp(App):
         height: auto;
         width: 84;
         max-height: 92%;
-        border: heavy #ffff00;
+        border: heavy $accent;
         padding: 1 3;
         background: $surface;
         overflow-y: auto;
     }
 
     #resolve-line-1, #resolve-line-2, #resolve-line-3 {
-        color: #ffff00;
+        color: $accent;
     }
 
     #spacer-a, #spacer-b {
@@ -1538,8 +1539,8 @@ class AetherApp(App):
     #wd-log {
         height: 1fr;
         border: solid $dim;
-        background: #000000;
-        color: $accent;
+        background: $log_bg;
+        color: $log_text;
         margin-top: 1;
         padding-left: 1;
     }
@@ -1608,12 +1609,16 @@ class AetherApp(App):
 
     def get_css_variables(self) -> dict[str, str]:
         variables = super().get_css_variables()
-        t = self.THEMES.get(self.visual_theme, self.THEMES["matrix"])
+        t = self.THEMES.get(self.visual_theme, self.THEMES["win2k"])
         variables["accent"] = t["accent"]
         variables["bg"] = t["bg"]
         variables["surface"] = t["surface"]
         variables["text"] = t["text"]
         variables["dim"] = t["dim"]
+        variables["input_bg"] = t.get("input_bg", t["bg"])
+        variables["accent_text"] = t.get("accent_text", t["bg"])
+        variables["log_bg"] = t.get("log_bg", t["bg"])
+        variables["log_text"] = t.get("log_text", t["text"])
         return variables
 
     def watch_visual_theme(self) -> None:

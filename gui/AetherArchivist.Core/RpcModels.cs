@@ -39,7 +39,7 @@ public sealed class RpcEnvelope
 public sealed class AppSettingsDto
 {
     [JsonPropertyName("visual_theme")]
-    public string VisualTheme { get; set; } = "matrix";
+    public string VisualTheme { get; set; } = ThemePalette.DefaultName;
 
     [JsonPropertyName("library")]
     public string Library { get; set; } = "Aether_Archive";

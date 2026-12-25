@@ -4,6 +4,10 @@
         Title="Aether Audio Archivist Pro // Matthew Bubb"
         Width="1120" Height="760"
         MinWidth="900" MinHeight="620"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="Tahoma, Segoe UI"
+        FontSize="12.5"
         WindowStartupLocation="CenterScreen">
   <Window.InputBindings>
     <KeyBinding Key="T" Modifiers="Ctrl" Command="{Binding LaunchTuiCommand}" />
@@ -29,18 +33,18 @@
                      Foreground="{DynamicResource AccentBrush}"
                      VerticalAlignment="Center" />
           <TextBlock Text="  v2.0  //  M. Bubb"
-                     FontSize="12"
+                     FontSize="11.5"
                      Foreground="{DynamicResource DimBrush}"
                      VerticalAlignment="Center"
-                     Margin="0,2,18,0" />
-          <Border BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Padding="6,2" Margin="0,0,6,0">
-            <TextBlock Text="{Binding FfmpegStatus}" FontSize="11" />
+                     Margin="0,2,10,0" />
+          <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Padding="5,2" Margin="0,0,5,0">
+            <TextBlock Text="{Binding FfmpegStatus}" FontSize="10.5" Foreground="{DynamicResource TextBrush}" />
           </Border>
-          <Border BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Padding="6,2" Margin="0,0,6,0">
-            <TextBlock Text="{Binding PlaywrightStatus}" FontSize="11" />
+          <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Padding="5,2" Margin="0,0,5,0">
+            <TextBlock Text="{Binding PlaywrightStatus}" FontSize="10.5" Foreground="{DynamicResource TextBrush}" />
           </Border>
-          <Border BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Padding="6,2">
-            <TextBlock Text="{Binding CudaStatus}" FontSize="11" />
+          <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Padding="5,2" Margin="0,0,8,0">
+            <TextBlock Text="{Binding CudaStatus}" FontSize="10.5" Foreground="{DynamicResource TextBrush}" />
           </Border>
         </StackPanel>
 
@@ -236,7 +240,7 @@
                   <TextBlock Text="{Binding RateText}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,16,0" />
                   <TextBlock Text="{Binding CountsText}" Foreground="{DynamicResource DimBrush}" />
                 </WrapPanel>
-                <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Background="#000000" Width="124" Height="28">
+                <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrushTheme}" BorderThickness="1" Background="{DynamicResource LogBgBrush}" Width="124" Height="28">
                   <Canvas Width="120" Height="26" ClipToBounds="True">
                     <Polyline Points="{Binding SparklinePoints}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8" />
                   </Canvas>
@@ -263,8 +267,8 @@
                      VerticalScrollBarVisibility="Auto"
                      FontFamily="Consolas"
                      FontSize="12"
-                     Background="#000000"
-                     Foreground="{DynamicResource AccentBrush}" />
+                     Background="{DynamicResource LogBgBrush}"
+                     Foreground="{DynamicResource LogTextBrush}" />
           </DockPanel>
         </Grid>
       </TabItem>
@@ -330,8 +334,8 @@
                    VerticalScrollBarVisibility="Auto"
                    FontFamily="Consolas"
                    FontSize="12"
-                   Background="#000000"
-                   Foreground="{DynamicResource AccentBrush}" />
+                   Background="{DynamicResource LogBgBrush}"
+                   Foreground="{DynamicResource LogTextBrush}" />
         </Grid>
       </TabItem>
 

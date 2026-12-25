@@ -21,7 +21,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private string _outputDir = string.Empty;
     private int _threads = 16;
     private string _engine = "cpu";
-    private string _visualTheme = "matrix";
+    private string _visualTheme = ThemePalette.DefaultName;
     private string _audioFormat = "mp3";
     private string _audioQuality = "320";
     private bool _includeRecommended;

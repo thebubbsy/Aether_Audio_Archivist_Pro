@@ -98,7 +98,7 @@ def test_app_settings_validation():
             "audio_quality": "999",
         }
     )
-    assert s.visual_theme == "matrix"
+    assert s.visual_theme == "win2k"
     assert s.threads == 64
     assert s.engine == "cpu"
     assert s.audio_format == "mp3"
