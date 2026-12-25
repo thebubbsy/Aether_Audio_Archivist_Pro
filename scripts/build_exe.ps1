@@ -15,16 +15,31 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
 
+$VenvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
+if (Test-Path $VenvPython) {
+    $Python = $VenvPython
+} else {
+    $Python = "python"
+}
+Write-Host "==> Using Python: $Python" -ForegroundColor DarkGray
+
 if (-not $SkipTests) {
     Write-Host "==> Running Python tests..." -ForegroundColor Cyan
-    pytest -v
+    $PytestBaseTemp = Join-Path $RepoRoot ".pytest_cache\tmp"
+    & $Python -m pytest -v --basetemp="$PytestBaseTemp"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Python test suite failed (exit code $LASTEXITCODE)."
+    }
 
     Write-Host "==> Running .NET Core tests..." -ForegroundColor Cyan
     dotnet test gui/AetherArchivist.Core.Tests/AetherArchivist.Core.Tests.csproj -c Release
+    if ($LASTEXITCODE -ne 0) {
+        throw ".NET Core unit tests failed (exit code $LASTEXITCODE)."
+    }
 }
 
 Write-Host "==> Building AetherEngine.exe via PyInstaller..." -ForegroundColor Cyan
-pyinstaller `
+& $Python -m PyInstaller `
     --noconfirm `
     --clean `
     --onefile `
@@ -39,14 +54,20 @@ pyinstaller `
     --collect-submodules "aether" `
     "Aether_Audio_Archivist_Pro.py"
 
-if (-not (Test-Path "dist\AetherEngine.exe")) {
-    throw "Failed to build dist\AetherEngine.exe"
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path "dist\AetherEngine.exe")) {
+    throw "Failed to build dist\AetherEngine.exe (exit code $LASTEXITCODE)."
 }
 
 Write-Host "==> Smoke-testing AetherEngine.exe..." -ForegroundColor Cyan
 .\dist\AetherEngine.exe --version
+if ($LASTEXITCODE -ne 0) {
+    throw "AetherEngine.exe --version failed (exit code $LASTEXITCODE)."
+}
 .\dist\AetherEngine.exe --help | Out-Null
-$rpcOut = '{"id":"1","cmd":"shutdown"}' | .\dist\AetherEngine.exe --rpc
+if ($LASTEXITCODE -ne 0) {
+    throw "AetherEngine.exe --help failed (exit code $LASTEXITCODE)."
+}
+$rpcOut = ('{"id":"1","cmd":"shutdown"}' | .\dist\AetherEngine.exe --rpc) -join "`n"
 if ($LASTEXITCODE -ne 0 -or ($rpcOut -notmatch '"bye":\s*true')) {
     throw "AetherEngine.exe --rpc smoke test failed: $rpcOut"
 }
@@ -57,6 +78,10 @@ Copy-Item "dist\AetherEngine.exe" "$EmbedDir\AetherEngine.exe" -Force
 $Hash = (Get-FileHash "$EmbedDir\AetherEngine.exe" -Algorithm SHA256).Hash.ToLower()
 Set-Content -Path "$EmbedDir\engine.sha256" -Value $Hash -NoNewline
 Write-Host "    Embedded SHA-256: $Hash" -ForegroundColor DarkGray
+
+if (Test-Path "build") {
+    Remove-Item "build" -Recurse -Force
+}
 
 Write-Host "==> Publishing single-file WPF AetherArchivist.exe..." -ForegroundColor Cyan
 dotnet publish gui/AetherArchivist.Wpf/AetherArchivist.Wpf.csproj `
@@ -69,6 +94,10 @@ dotnet publish gui/AetherArchivist.Wpf/AetherArchivist.Wpf.csproj `
     -p:DebugType=none `
     -p:DebugSymbols=false `
     -o dist\release
+
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path "dist\release\AetherArchivist.exe")) {
+    throw "dotnet publish failed (exit code $LASTEXITCODE)."
+}
 
 $Exe = Get-Item "dist\release\AetherArchivist.exe"
 $SizeMb = [math]::Round($Exe.Length / 1MB, 1)

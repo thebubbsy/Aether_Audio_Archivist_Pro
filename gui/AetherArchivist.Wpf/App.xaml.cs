@@ -87,7 +87,7 @@ public partial class App : Application
 
     private static void ShowConsoleOrDialog(string text, string title)
     {
-        if (OperatingSystem.IsWindows() && AttachConsole(AttachParentProcess))
+        if (Console.IsOutputRedirected || (OperatingSystem.IsWindows() && AttachConsole(AttachParentProcess)))
         {
             try
             {
